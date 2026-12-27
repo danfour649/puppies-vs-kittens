@@ -67,7 +67,6 @@ var _knee_r: Node3D
 var _lap_spot: Marker3D
 var _mats := {}
 var _sphere: SphereMesh
-var _capsule: CapsuleMesh
 
 
 ## look: {id, name, skin, hair, top, bottom, shoes (Color),
@@ -132,17 +131,8 @@ func _ell(parent: Node3D, pos: Vector3, dia: Vector3, c: Color, scl := Vector3.O
 
 
 func _caps(parent: Node3D, pos: Vector3, r: float, h: float, c: Color) -> MeshInstance3D:
-	var cap := CapsuleMesh.new()
-	cap.radius = r
-	cap.height = h
-	cap.radial_segments = 16
-	cap.rings = 6
-	var mi := MeshInstance3D.new()
-	mi.mesh = cap
-	mi.material_override = _mat(c)
-	mi.position = pos
-	parent.add_child(mi)
-	return mi
+	# Drawn limbs are ellipsoids. The capsule stays on the collider only.
+	return _ell(parent, pos, Vector3(r * 2.0, h, r * 2.0), c)
 
 
 func _box(parent: Node3D, pos: Vector3, size: Vector3, c: Color) -> MeshInstance3D:
