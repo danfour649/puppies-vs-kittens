@@ -192,9 +192,11 @@ func _baked_material(mi: MeshInstance3D) -> StandardMaterial3D:
 	mat.cull_mode = BaseMaterial3D.CULL_BACK
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
 	mat.vertex_color_use_as_albedo = false
-	# The 2048 atlas has no padding. Mips blend the white chest into
-	# the ginger flank. Mip 0 is the close-up bake.
-	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR
+	# Mip 0 alone speckles once the cat is small on the picker. The
+	# atlas is sampled with mipmaps and anisotropy; the skin is no
+	# longer rewritten, so a lower mip does not drag the white chest
+	# across the ginger.
+	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	return mat
 
 

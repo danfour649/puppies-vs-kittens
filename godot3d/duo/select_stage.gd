@@ -56,8 +56,11 @@ func _build_room() -> void:
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color(0.008, 0.008, 0.013)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.13, 0.14, 0.18)
-	env.ambient_light_energy = 0.5
+	# Neutral fill. A blue ambient paints Willie's white chest and
+	# legs blue-grey wherever the spotlight does not reach.
+	env.ambient_light_color = Color(0.16, 0.16, 0.16)
+	env.ambient_light_energy = 0.55
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 	we.environment = env
 	add_child(we)
 
@@ -146,11 +149,12 @@ func _build_room() -> void:
 	spot.shadow_enabled = true
 	add_child(spot)
 	spot.look_at(Vector3(0, 0.05, 0), Vector3.UP)
-	# Cool rim from behind-right: separates the cat from the dark.
+	# A soft rim separates the cat from the dark. A blue rim lands on
+	# the white coat as blotches, so this one stays neutral.
 	var rim := OmniLight3D.new()
 	rim.position = Vector3(1.2, 1.0, 1.5)
-	rim.light_color = Color(0.50, 0.65, 1.0)
-	rim.light_energy = 1.3
+	rim.light_color = Color(0.92, 0.93, 0.95)
+	rim.light_energy = 0.7
 	rim.omni_range = 4.5
 	add_child(rim)
 	# A whisper of front fill so the face never goes pitch black.
