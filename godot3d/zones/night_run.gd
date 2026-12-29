@@ -38,6 +38,8 @@ var _where: Label
 var _list: Label
 var _objectives_open := false
 var _seen_glenys_zone := ""
+var _compass_sig := ""
+var _compass_idle := 0.0
 
 
 func setup(game: Node) -> void:
@@ -116,7 +118,7 @@ func _process(delta: float) -> void:
 		if phase == "playing" and seconds_left <= 0.0:
 			var held := _glenys_state() == "grab"
 			_end(false, "caught" if held else "dawn")
-	_refresh_compass()
+	_refresh_compass(delta)
 
 
 func _enter_pressed() -> bool:
@@ -284,7 +286,7 @@ func _connector_world(zone_id: String, index: int) -> Vector3:
 	return HouseSpec.zone_origin(zone_id) + at
 
 
-func _refresh_compass() -> void:
+func _refresh_compass(delta: float = 0.0) -> void:
 	if _clock == null or _game == null:
 		return
 	var show := phase == "playing"
@@ -294,11 +296,11 @@ func _refresh_compass() -> void:
 	_floors.visible = show
 	_hint.visible = show
 	_arrow.visible = show
-	if _where != null:
-		_where.visible = show
 	if _list != null and not show:
 		_list.visible = false
 	if not show:
+		if _where != null:
+			_where.visible = false
 		return
 	var secs := maxi(0, int(ceil(seconds_left)))
 	_clock.text = "Night %d:%02d" % [secs / 60, secs % 60]
@@ -306,14 +308,6 @@ func _refresh_compass() -> void:
 		_clock.add_theme_color_override("font_color", Color(1.0, 0.72, 0.45))
 	else:
 		_clock.add_theme_color_override("font_color", Color(0.95, 0.9, 0.8))
-	if _where != null:
-		_where.text = _where_sentence(_glenys_zone())
-	if _list != null:
-		_list.visible = _objectives_open
-	if _objectives_open:
-		_refresh_list()
-	if _compass != null:
-		_compass.offset_top = -300.0 if _objectives_open else -132.0
 	var zone := ""
 	var zones := _zones()
 	if zones != null:
@@ -325,9 +319,20 @@ func _refresh_compass() -> void:
 		if id == zone:
 			mark = "● " + mark
 		bits.append(mark)
-	_floors.text = "   ".join(bits)
+	_floors.text = "  ".join(bits)
 	var nxt := _next()
 	_hint.text = String(nxt["hint"])
+	if _where != null:
+		_where.text = _where_sentence(_glenys_zone())
+		# The objective already names her when the round is down to finding her.
+		_where.visible = _where.text != _hint.text
+	if _list != null:
+		_list.visible = _objectives_open
+	if _objectives_open:
+		_refresh_list()
+	if _compass != null:
+		_compass.offset_bottom = 168.0 if _objectives_open else 42.0
+		_note_compass_change(zone, delta)
 	var cat: Node3D = _game.get("cat")
 	var rig: Node3D = _game.get("_rig")
 	if cat == null or rig == null:
@@ -389,57 +394,58 @@ func _build_ui() -> void:
 	layer.add_child(_banner)
 	var compass := PanelContainer.new()
 	_compass = compass
-	compass.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	compass.set_anchors_preset(Control.PRESET_TOP_WIDE)
 	# Hidden until the night starts, so it does not cover the roster.
 	# Once it is up it stays a button: a tap opens the list.
+	# A slim strip under the top edge, clear of the corner chip and the cat.
 	compass.visible = false
-	compass.offset_left = -250
-	compass.offset_right = 250
-	compass.offset_top = -132
-	compass.offset_bottom = -16
+	compass.offset_left = 228
+	compass.offset_right = -10
+	compass.offset_top = 6
+	compass.offset_bottom = 42
 	compass.mouse_filter = Control.MOUSE_FILTER_STOP
 	compass.gui_input.connect(_on_compass_input)
 	var cb := StyleBoxFlat.new()
-	cb.bg_color = Color(0.06, 0.05, 0.06, 0.72)
-	cb.set_corner_radius_all(10)
-	cb.content_margin_left = 14
-	cb.content_margin_right = 14
-	cb.content_margin_top = 8
-	cb.content_margin_bottom = 8
+	cb.bg_color = Color(0.06, 0.05, 0.06, 0.38)
+	cb.set_corner_radius_all(8)
+	cb.content_margin_left = 10
+	cb.content_margin_right = 10
+	cb.content_margin_top = 3
+	cb.content_margin_bottom = 3
 	compass.add_theme_stylebox_override("panel", cb)
 	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 2)
 	compass.add_child(box)
 	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
 	box.add_child(row)
 	_arrow = Label.new()
 	_arrow.text = "▲"
-	_arrow.custom_minimum_size = Vector2(28, 28)
-	_arrow.pivot_offset = Vector2(14, 14)
-	_arrow.add_theme_font_size_override("font_size", 22)
+	_arrow.custom_minimum_size = Vector2(18, 18)
+	_arrow.pivot_offset = Vector2(9, 9)
+	_arrow.add_theme_font_size_override("font_size", 14)
 	_arrow.add_theme_color_override("font_color", Color(1.0, 0.78, 0.45))
 	row.add_child(_arrow)
-	var words := VBoxContainer.new()
-	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(words)
 	_clock = Label.new()
-	_clock.add_theme_font_size_override("font_size", 16)
+	_clock.add_theme_font_size_override("font_size", 13)
 	_clock.add_theme_color_override("font_color", Color(0.95, 0.9, 0.8))
-	words.add_child(_clock)
+	row.add_child(_clock)
 	_floors = Label.new()
-	_floors.add_theme_font_size_override("font_size", 15)
+	_floors.add_theme_font_size_override("font_size", 13)
 	_floors.add_theme_color_override("font_color", Color(0.9, 0.86, 0.78))
-	words.add_child(_floors)
+	row.add_child(_floors)
 	_hint = Label.new()
-	_hint.add_theme_font_size_override("font_size", 16)
+	_hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_hint.add_theme_font_size_override("font_size", 13)
 	_hint.add_theme_color_override("font_color", Color(1.0, 0.94, 0.82))
-	words.add_child(_hint)
+	row.add_child(_hint)
 	_where = Label.new()
-	_where.add_theme_font_size_override("font_size", 14)
+	_where.add_theme_font_size_override("font_size", 13)
 	_where.add_theme_color_override("font_color", Color(0.86, 0.8, 0.7))
-	words.add_child(_where)
+	row.add_child(_where)
 	_list = Label.new()
 	_list.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_list.add_theme_font_size_override("font_size", 15)
+	_list.add_theme_font_size_override("font_size", 13)
 	_list.add_theme_color_override("font_color", Color(0.95, 0.92, 0.86))
 	_list.visible = false
 	box.add_child(_list)
@@ -467,11 +473,28 @@ func where_text() -> String:
 
 func toggle_objectives() -> void:
 	_objectives_open = not _objectives_open
+	_compass_idle = 0.0
 	_refresh_list()
 	if _list != null:
 		_list.visible = _objectives_open
 	if _compass != null:
-		_compass.offset_top = -300.0 if _objectives_open else -132.0
+		_compass.offset_bottom = 168.0 if _objectives_open else 42.0
+		_compass.modulate.a = 1.0
+
+
+func _note_compass_change(zone: String, delta: float) -> void:
+	if _compass == null:
+		return
+	var sig := "%s|%s|%s|%s" % [zone, _hint.text, _where.text if _where != null else "", str(_objectives_open)]
+	if sig != _compass_sig or _objectives_open:
+		_compass_sig = sig
+		_compass_idle = 0.0
+		_compass.modulate.a = 1.0
+		return
+	_compass_idle += delta
+	# The clock ticks every second. Fade only after the line itself sits still.
+	var want := 1.0 if _compass_idle < 3.2 else 0.16
+	_compass.modulate.a = lerpf(_compass.modulate.a, want, 1.0 - exp(-3.0 * maxf(delta, 0.0)))
 
 
 func _on_compass_input(event: InputEvent) -> void:

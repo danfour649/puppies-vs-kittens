@@ -91,6 +91,10 @@ func build_occupants() -> void:
 	var f_stations := _occupant_stations(5.35, origin)
 	f_stations.push_front(f_stations.pop_at(2)) # she starts at the couch
 	folasade.setup(OccupantsRoomScript.folasade_look(), f_stations)
+	# The night frames are the cats and the house. The resident stand-ins
+	# stay in the scene for laps and ankles, and stay out of the picture.
+	_hide_standin(daniel)
+	_hide_standin(folasade)
 	occupants = OccupantSystemScript.new() as OccupantSystem
 	occupants.name = "OccupantSystem"
 	gf.add_child(occupants)
@@ -186,6 +190,14 @@ func _occupant_stations(seat_x: float, origin: Vector3) -> Array:
 		d["pos"] = origin + (d["pos"] as Vector3)
 		out.append(d)
 	return out
+
+
+func _hide_standin(occ: Node) -> void:
+	if occ == null:
+		return
+	var model := occ.get_node_or_null("Model")
+	if model != null:
+		model.visible = false
 
 
 func _on_occupant_score(event_name: String, points: int, _pos: Vector3) -> void:

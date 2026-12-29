@@ -461,7 +461,7 @@ func _hud_blockers(vp: Vector2) -> Array[Rect2]:
 	return [
 		Rect2(0, 0, 220, 100),
 		Rect2(0, vp.y - 300, 276, 300),
-		Rect2(vp.x * 0.5 - 280, vp.y - 172, 560, 172),
+		Rect2(220, 0, maxf(0.0, vp.x - 220.0), 56),
 	]
 
 

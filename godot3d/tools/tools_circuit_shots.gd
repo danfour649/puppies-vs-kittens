@@ -30,7 +30,7 @@ func _shot(name: String) -> void:
 		var eye: float = cam.global_position.y - _game.cat.global_position.y
 		var screen: Vector2 = cam.unproject_position(chest)
 		var feet: Vector3 = _game.cat.global_position
-		var crown: Vector3 = feet + Vector3(0, 0.46, 0)
+		var crown: Vector3 = feet + Vector3(0, 0.52, 0)
 		var vp_h: float = get_viewport().get_visible_rect().size.y
 		var frac: float = absf(cam.unproject_position(crown).y - cam.unproject_position(feet).y) / maxf(1.0, vp_h)
 		var look: float = (-cam.global_basis.z).y
@@ -143,6 +143,13 @@ func _run() -> void:
 	_game.snap_camera()
 	await _wait(0.7)
 	await _shot("ground")
+	DisplayServer.window_set_size(Vector2i(1170, 540))
+	await _wait(0.35)
+	_game.snap_camera()
+	await _wait(0.25)
+	await _shot("ground_phone")
+	DisplayServer.window_set_size(Vector2i(1280, 720))
+	await _wait(0.25)
 	await _frame_keepsake()
 	_game.zones.travel(HouseSpec.BASEMENT, "EntryStairs", true)
 	_look(PI)

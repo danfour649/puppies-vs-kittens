@@ -67,9 +67,9 @@ var cam_pitch := -0.48
 var cam_dist := 4.6
 ## Indoors the lens sits just behind the shoulder, about at his eyes,
 ## looking a little up into the room. The yard keeps cam_dist.
-const INDOOR_NEAR := 1.05
-const INDOOR_FAR := 1.85
-var indoor_zoom := 1.55
+const INDOOR_NEAR := 1.20
+const INDOOR_FAR := 1.62
+var indoor_zoom := 1.48
 var look_invert := false
 var look_sens := 1.0
 var pause_menu: PauseMenu = null
@@ -789,26 +789,32 @@ func _indoors() -> bool:
 	return zones != null and zones.current_zone != "" and zones.current_zone != HouseSpec.OUTSIDE
 
 
-## Over the shoulder, about at his eyes, when the room is the frame.
+## Over the shoulder, a little above his back, when the room is the frame.
 ## The stored yard pitch and distance stay put for the door back out.
 func _camera_target() -> Vector3:
 	if cam_anchor != null:
 		return cam_anchor.global_position
-	var pivot := 0.58 if _indoors() else 0.30
+	var pivot := 0.50 if _indoors() else 0.30
 	var shoulder := Vector3.ZERO
 	if _indoors() and _rig != null:
 		var right := _rig.global_transform.basis.x
 		right.y = 0.0
 		if right.length() > 0.001:
-			shoulder = right.normalized() * 0.28
+			shoulder = right.normalized() * 0.22
 	return cat.global_position + Vector3(0, pivot, 0) + shoulder + duo_shake
 
 
-## Positive indoor pitch lowers the lens and looks up into the hoard.
+## Indoor pitch looks slightly down so the horizon sits in the upper
+## third and Willie stays in the lower centre. Low rooms never look up
+## into the ceiling; a short spring pulls the lens in instead.
 ## cam_pitch itself stays the yard angle.
 func _arm_pitch() -> float:
 	if _indoors():
-		return clampf(cam_pitch + 0.60, 0.04, 0.22)
+		var pitch := -0.14
+		var zone := zones.current_zone if zones != null else ""
+		if zone != "" and HouseSpec.ceil_h(zone) <= 2.45:
+			pitch = minf(pitch, -0.06)
+		return pitch
 	return cam_pitch
 
 

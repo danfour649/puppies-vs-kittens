@@ -156,7 +156,11 @@ func _ray_distance(origin: Vector3, dir: Vector3, reach: float) -> float:
 	if hit.is_empty():
 		return -1.0
 	var n: Vector3 = hit.normal
-	if absf(n.y) > 0.72:
+	# A ceiling (normal pointing down into the room) pulls the lens in.
+	# The floor is ignored so a low ray does not collapse the arm.
+	if n.y < -0.55:
+		return origin.distance_to(hit.position)
+	if n.y > 0.72:
 		return -1.0
 	return origin.distance_to(hit.position)
 

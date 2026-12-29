@@ -68,14 +68,20 @@ func _run() -> void:
 	var shoulder: float = cam.global_position.distance_to(cat.global_position)
 	var eye: float = cam.global_position.y - cat.global_position.y
 	var feet: Vector3 = cat.global_position
-	var crown: Vector3 = feet + Vector3(0, 0.46, 0)
-	var vp_h: float = cam.get_viewport().get_visible_rect().size.y
-	var frac: float = absf(cam.unproject_position(crown).y - cam.unproject_position(feet).y) / maxf(1.0, vp_h)
+	var crown: Vector3 = feet + Vector3(0, 0.52, 0)
+	var vp: Vector2 = cam.get_viewport().get_visible_rect().size
+	var feet_s: Vector2 = cam.unproject_position(feet)
+	var crown_s: Vector2 = cam.unproject_position(crown)
+	var frac: float = absf(crown_s.y - feet_s.y) / maxf(1.0, vp.y)
+	var behind: float = Vector2(cam.global_position.x - cat.global_position.x, cam.global_position.z - cat.global_position.z).length()
 	check(shoulder > 0.7 and shoulder < 2.35, "indoors the camera sits at Willie's shoulder (%.2f m)" % shoulder)
-	check(eye > 0.34 and eye < 0.46, "the indoor lens is at cat-eye height (%.2f m)" % eye)
-	check(frac > 0.22 and frac < 0.36, "Willie fills about a quarter of the frame (%.0f%%)" % (frac * 100.0))
+	check(behind > 1.15 and behind < 1.75, "the indoor lens stays about a stride behind him (%.2f m)" % behind)
+	check(eye > 0.42 and eye < 0.85, "the indoor lens sits just above his back (%.2f m)" % eye)
+	check(frac > 0.25 and frac < 0.36, "Willie fills about a third of the frame height (%.0f%%)" % (frac * 100.0))
+	check(feet_s.y > vp.y * 0.55 and feet_s.y < vp.y * 0.98, "his feet stay in the lower frame (%.0f)" % feet_s.y)
+	check(crown_s.y > vp.y * 0.28 and crown_s.y < feet_s.y, "his ears stay on screen (%.0f)" % crown_s.y)
 	var look_up: float = (-cam.global_basis.z).y
-	check(look_up > 0.02, "the indoor lens looks slightly up (%.2f)" % look_up)
+	check(look_up < -0.02, "the indoor lens looks slightly down (%.2f)" % look_up)
 	await _settle(zones)
 
 	await _walk_into(cat, zones, Vector3(-6.5, 0.35, -201.05), Vector3(-6.5, 0.2, -203.2),
